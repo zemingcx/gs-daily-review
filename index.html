@@ -203,7 +203,12 @@ main:has([data-view="yby"][aria-pressed=true]) #ytable tr.selected td:first-chil
 @media(max-width:1080px){#strategy button{padding:0 10px}.toplinks{gap:6px}.top{gap:5px}}
 @media(max-width:935px){.top{flex-wrap:wrap;padding:9px 0;gap:6px;height:auto}#strategy{order:5;width:100%}#strategy button{flex:1;height:38px}.board{height:calc(var(--v) - 142px - env(safe-area-inset-bottom))}}
 @media(max-width:670px){
- #strategy{padding:3px;gap:2px}#strategy button{padding:0 4px;font-size:15px;gap:5px}#strategy span{font-size:12px}
+ #strategy{display:grid;grid-template-columns:.86fr 1fr 1.08fr;padding:3px;gap:2px;border-radius:12px}
+ #strategy button{height:46px;padding:0 2px;font-size:17px;font-weight:600;line-height:1.2;gap:6px;border-radius:9px}
+ #strategy span{font-size:14px;font-weight:600;line-height:22px;padding:0 6px;border-radius:8px;background:#ffffff10;opacity:1}
+ #strategy [aria-pressed="true"] span{background:#b58dff38;color:#f3ebff}
+ #strategy [data-view="yby"] span{background:#ffc35c1a}
+ #strategy [data-view="yby"][aria-pressed="true"] span{background:#ffca6733;color:#ffe2a6}
  .board{height:calc(var(--v) - 137px - env(safe-area-inset-bottom))}
  #modes button[data-pool]{font-size:13px;height:43px;gap:3px}
  #tagbox{width:144px;height:29px}
@@ -219,7 +224,7 @@ main:has([data-view="yby"][aria-pressed=true]) #ytable tr.selected td:first-chil
 @media(max-width:365px){#proof{gap:5px;padding:3px 4px;font-size:10px}
  #tagbox{width:126px}#ysortbox{width:140px}
  #tagFilter,#ysort{font-size:11px}
- #strategy button{font-size:14px;gap:4px}#strategy span{font-size:11px}
+ #strategy button{height:44px;font-size:16px;gap:4px}#strategy span{font-size:13px;padding:0 4px}
  .ytools .status>span{display:none}
 }
 .ytools .modes{min-height:51px}
