@@ -408,6 +408,62 @@ main:has([data-view="yby"][aria-pressed=true]) #ytable tr.selected td:first-chil
  #proof.ggProof{gap:6px}
  .copy{padding-inline:10px}.rateList li,.rateList li:first-child,.rateList small{font-size:10px}
 }
+
+/* 当日个股涨跌分布，和指数趋势共用一块面板。 */
+.market .sentiment{
+ display:grid;grid-column:1/-1;grid-template-columns:inherit;gap:0;width:100%;
+ border-top:1px solid var(--line);padding:0;background:#111721;
+ min-height:48px;white-space:nowrap;color:#b1bfd2;font-size:13px
+}
+.market .sentiment::before{display:none}
+.sentiment>span{display:flex;align-items:center;gap:12px;padding:0 clamp(13px,1.6vw,30px)}
+.sentiment>span+span{border-left:1px solid #293241}
+.sentiment b{font-size:14px;font-weight:620}
+.sentiment .moodLabel{color:var(--text);font-size:14px;font-weight:560;gap:9px}
+.moodLabel b{display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:21px;padding:0 7px;border-radius:5px;background:#333044;color:#d6c8fb}
+.moodLabel b::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.weak .moodLabel b{color:#ffcf76;background:#392f20}
+.strong .moodLabel b{color:#ff97a0;background:#3c232e}
+.moodLabel span{font-size:12px;color:#b1bfd2;font-weight:400}
+.moodBar{height:5px;min-width:26px;flex:1;border-radius:4px;background:linear-gradient(90deg,var(--hot) calc(var(--up-share) - 1px),transparent calc(var(--up-share) - 1px) calc(var(--up-share) + 1px),var(--cool) calc(var(--up-share) + 1px))}
+.sentiment .moodLimits{justify-content:space-between}
+.sentiment .moodTurn{gap:10px;padding-inline:18px}
+.moodTurn b{color:var(--text)}
+.moodTurn svg{margin-left:auto;color:var(--dim);width:15px;height:15px}
+@media(max-width:1230px){
+ .sentiment>span,.sentiment .moodTurn{gap:8px;padding-inline:12px}
+ .market .sentiment{font-size:12px}
+}
+@media(max-width:935px){
+ .market .sentiment{grid-template-columns:1.15fr 1fr;grid-template-areas:"mood volume" "breadth limits";padding:8px 0 9px;row-gap:6px}
+ .sentiment .moodLabel{grid-area:mood;font-size:13px}
+ .sentiment .moodTurn{grid-area:volume;border-left:none;justify-content:space-between}
+ .sentiment .moodBreadth{grid-area:breadth;border-left:none}
+ .sentiment .moodLimits{grid-area:limits}
+ .moodTurn svg{margin:0}
+}
+@media(max-width:540px){
+ .market .sentiment{grid-template-columns:minmax(0,1fr) 30px minmax(142px,40%);grid-template-areas:"mood volume volume" "breadth breadth limits";row-gap:6px}
+ .sentiment>span,.sentiment .moodTurn{padding-inline:10px;gap:5px}
+ .sentiment .moodTurn{padding-left:0;justify-content:flex-end;gap:6px}
+ .sentiment .moodLabel{gap:6px}
+ .moodLabel b{font-size:11px;padding-inline:5px;line-height:19px}
+ .moodTurn b,.moodLabel span,.sentiment .moodTurn{font-size:11.5px}
+ .sentiment .moodLimits{padding-left:10px}
+ .moodBar{min-width:10px;height:4px}
+ .moodTurn .turnSuffix{display:none}
+ .sentiment .moodBreadth b,.sentiment .moodLimits b{font-size:13px}
+}
+@media(max-width:372px){
+ .market .sentiment{grid-template-columns:minmax(0,1fr) 38px 125px}
+ .sentiment .moodLabel span{display:none}
+ .sentiment>span,.sentiment .moodTurn{padding-inline:7px;gap:4px}
+ .sentiment .moodTurn{padding-left:0;font-size:11px}
+ .sentiment .moodBreadth,.sentiment .moodLimits{font-size:11px}
+ .sentiment .moodBreadth b,.sentiment .moodLimits b{font-size:12px}
+ .sentiment .moodLimits{padding-left:7px}
+ .moodTurn svg{width:13px;height:13px}
+}
 </style>
 </head>
 <body>
@@ -439,7 +495,17 @@ main:has([data-view="yby"][aria-pressed=true]) #ytable tr.selected td:first-chil
   <a id="download" class="btn" download href="#"><svg><use href="#downloadIcon"/></svg>导出 CSV</a>
  </div>
 </header>
-<section class="market panel" aria-label="2026 年 12 月 15 日指数收盘和趋势"><button class="quoteCard" data-market title="查看上证指数趋势依据"><span class="quoteText"><span class="quoteName">上证指数<em class="dir rising">上行</em></span><span class="quotePrice"><b>3627.56</b><strong class="neg">-0.14%</strong></span></span><svg class="indexSpark" aria-hidden="true" viewBox="0 0 100 36"><path d="M3 35 L3.0,16.4 7.8,17.7 12.7,23.5 17.5,22.8 22.4,21.6 27.2,31.0 32.1,30.9 36.9,13.9 41.7,5.0 46.6,7.8 51.4,5.9 56.3,6.4 61.1,12.3 65.9,14.7 70.8,9.6 75.6,10.2 80.5,7.9 85.3,11.0 90.2,10.5 95.0,11.2 L95 35Z" fill="url(#fade)"/><polyline points="3.0,16.4 7.8,17.7 12.7,23.5 17.5,22.8 22.4,21.6 27.2,31.0 32.1,30.9 36.9,13.9 41.7,5.0 46.6,7.8 51.4,5.9 56.3,6.4 61.1,12.3 65.9,14.7 70.8,9.6 75.6,10.2 80.5,7.9 85.3,11.0 90.2,10.5 95.0,11.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="95" cy="11.2" r="2.7" fill="currentColor"/></svg></button><button class="quoteCard" data-market title="查看创业板指趋势依据"><span class="quoteText"><span class="quoteName">创业板指<em class="dir falling">下行</em></span><span class="quotePrice"><b>2329.16</b><strong class="pos">+0.28%</strong></span></span><svg class="indexSpark" aria-hidden="true" viewBox="0 0 100 36"><path d="M3 35 L3.0,21.7 7.8,23.0 12.7,28.9 17.5,24.0 22.4,24.1 27.2,31.0 32.1,30.5 36.9,12.1 41.7,5.0 46.6,10.3 51.4,9.2 56.3,10.6 61.1,18.6 65.9,22.5 70.8,20.0 75.6,22.2 80.5,19.7 85.3,21.3 90.2,20.9 95.0,20.4 L95 35Z" fill="url(#fade)"/><polyline points="3.0,21.7 7.8,23.0 12.7,28.9 17.5,24.0 22.4,24.1 27.2,31.0 32.1,30.5 36.9,12.1 41.7,5.0 46.6,10.3 51.4,9.2 56.3,10.6 61.1,18.6 65.9,22.5 70.8,20.0 75.6,22.2 80.5,19.7 85.3,21.3 90.2,20.9 95.0,20.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="95" cy="20.4" r="2.7" fill="currentColor"/></svg></button><button class="quoteCard" data-market title="查看科创50趋势依据"><span class="quoteText"><span class="quoteName">科创50<em class="dir rising">上行</em></span><span class="quotePrice"><b>1343.80</b><strong class="pos">+0.80%</strong></span></span><svg class="indexSpark" aria-hidden="true" viewBox="0 0 100 36"><path d="M3 35 L3.0,23.0 7.8,20.6 12.7,24.7 17.5,25.0 22.4,22.7 27.2,29.3 32.1,31.0 36.9,12.8 41.7,5.0 46.6,10.2 51.4,7.5 56.3,9.0 61.1,11.3 65.9,14.7 70.8,10.8 75.6,9.2 80.5,8.6 85.3,12.6 90.2,14.2 95.0,13.1 L95 35Z" fill="url(#fade)"/><polyline points="3.0,23.0 7.8,20.6 12.7,24.7 17.5,25.0 22.4,22.7 27.2,29.3 32.1,31.0 36.9,12.8 41.7,5.0 46.6,10.2 51.4,7.5 56.3,9.0 61.1,11.3 65.9,14.7 70.8,10.8 75.6,9.2 80.5,8.6 85.3,12.6 90.2,14.2 95.0,13.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="95" cy="13.1" r="2.7" fill="currentColor"/></svg></button><button class="outlook" data-market aria-label="查看市场趋势判定依据"><span><b>综合上行</b><small>2 上行 · 1 下行</small><svg><use href="#info"/></svg></span><span>创业板仍偏弱，强势股等回踩止跌。</span></button></section>
+<section class="market panel" aria-label="2026 年 12 月 15 日收盘指数、趋势和市场情绪"><button class="quoteCard" data-market title="查看上证指数趋势依据"><span class="quoteText"><span class="quoteName">上证指数<em class="dir rising">上行</em></span><span class="quotePrice"><b>3627.56</b><strong class="neg">-0.14%</strong></span></span><svg class="indexSpark" aria-hidden="true" viewBox="0 0 100 36"><path d="M3 35 L3.0,16.4 7.8,17.7 12.7,23.5 17.5,22.8 22.4,21.6 27.2,31.0 32.1,30.9 36.9,13.9 41.7,5.0 46.6,7.8 51.4,5.9 56.3,6.4 61.1,12.3 65.9,14.7 70.8,9.6 75.6,10.2 80.5,7.9 85.3,11.0 90.2,10.5 95.0,11.2 L95 35Z" fill="url(#fade)"/><polyline points="3.0,16.4 7.8,17.7 12.7,23.5 17.5,22.8 22.4,21.6 27.2,31.0 32.1,30.9 36.9,13.9 41.7,5.0 46.6,7.8 51.4,5.9 56.3,6.4 61.1,12.3 65.9,14.7 70.8,9.6 75.6,10.2 80.5,7.9 85.3,11.0 90.2,10.5 95.0,11.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="95" cy="11.2" r="2.7" fill="currentColor"/></svg></button><button class="quoteCard" data-market title="查看创业板指趋势依据"><span class="quoteText"><span class="quoteName">创业板指<em class="dir falling">下行</em></span><span class="quotePrice"><b>2329.16</b><strong class="pos">+0.28%</strong></span></span><svg class="indexSpark" aria-hidden="true" viewBox="0 0 100 36"><path d="M3 35 L3.0,21.7 7.8,23.0 12.7,28.9 17.5,24.0 22.4,24.1 27.2,31.0 32.1,30.5 36.9,12.1 41.7,5.0 46.6,10.3 51.4,9.2 56.3,10.6 61.1,18.6 65.9,22.5 70.8,20.0 75.6,22.2 80.5,19.7 85.3,21.3 90.2,20.9 95.0,20.4 L95 35Z" fill="url(#fade)"/><polyline points="3.0,21.7 7.8,23.0 12.7,28.9 17.5,24.0 22.4,24.1 27.2,31.0 32.1,30.5 36.9,12.1 41.7,5.0 46.6,10.3 51.4,9.2 56.3,10.6 61.1,18.6 65.9,22.5 70.8,20.0 75.6,22.2 80.5,19.7 85.3,21.3 90.2,20.9 95.0,20.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="95" cy="20.4" r="2.7" fill="currentColor"/></svg></button><button class="quoteCard" data-market title="查看科创50趋势依据"><span class="quoteText"><span class="quoteName">科创50<em class="dir rising">上行</em></span><span class="quotePrice"><b>1343.80</b><strong class="pos">+0.80%</strong></span></span><svg class="indexSpark" aria-hidden="true" viewBox="0 0 100 36"><path d="M3 35 L3.0,23.0 7.8,20.6 12.7,24.7 17.5,25.0 22.4,22.7 27.2,29.3 32.1,31.0 36.9,12.8 41.7,5.0 46.6,10.2 51.4,7.5 56.3,9.0 61.1,11.3 65.9,14.7 70.8,10.8 75.6,9.2 80.5,8.6 85.3,12.6 90.2,14.2 95.0,13.1 L95 35Z" fill="url(#fade)"/><polyline points="3.0,23.0 7.8,20.6 12.7,24.7 17.5,25.0 22.4,22.7 27.2,29.3 32.1,31.0 36.9,12.8 41.7,5.0 46.6,10.2 51.4,7.5 56.3,9.0 61.1,11.3 65.9,14.7 70.8,10.8 75.6,9.2 80.5,8.6 85.3,12.6 90.2,14.2 95.0,13.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="95" cy="13.1" r="2.7" fill="currentColor"/></svg></button><button class="outlook" data-market aria-label="查看市场趋势判定依据"><span><b>综合上行</b><small>2 上行 · 1 下行</small><svg><use href="#info"/></svg></span><span>创业板仍偏弱，强势股等回踩止跌。</span></button>
+    <button type="button" id="sentiment" class="sentiment weak" aria-haspopup="dialog" aria-controls="sentimentInfo">
+      <span class="moodLabel">市场情绪 <b>偏弱</b><span>谨慎追涨</span></span>
+      <span class="moodBreadth">
+        <span>上涨 <b class="pos">2,146</b></span>
+        <span class="moodBar" aria-hidden="true" style="--up-share:39.69%"></span>
+        <span>下跌 <b class="neg">3,261</b></span>
+      </span>
+      <span class="moodLimits"><span>涨停 <b class="pos">42</b></span><span class="moodBar" aria-hidden="true" style="--up-share:50.00%"></span><span>跌停 <b class="neg">42</b></span></span>
+      <span class="moodTurn"><span>成交<span class="turnSuffix">额</span> <b>1.36 万亿</b></span><span>缩量 9.22%</span><svg aria-hidden="true"><use href="#info"/></svg></span>
+    </button></section>
 <div id="board" class="board">
  <section class="sheet panel" aria-label="股票名单">
   <div class="tools" id="tools">
@@ -1018,6 +1084,19 @@ main:has([data-view="yby"][aria-pressed=true]) #ytable tr.selected td:first-chil
 <noscript>在浏览器中启用 JavaScript，即可打开个股日线和切换排序。</noscript>
 </main>
 <dialog id="viewer" aria-label="查看 GS 日线"></dialog>
+<dialog id="sentimentInfo" class="popup" aria-labelledby="sentimentTitle">
+ <div class="popHead"><h2 id="sentimentTitle">市场情绪 · 2026.12.15 收盘</h2><button class="icon" aria-label="关闭市场情绪说明" data-dismiss><svg><use href="#x"/></svg></button></div>
+ <div class="copy">
+      <h3>市场情绪偏弱 · 谨慎追涨</h3>
+      <p>沪深京 A 股上涨 2,146 家，下跌 3,261 家，平盘 171 家。涨停 42 家，跌停 42 家，已分别计入上涨和下跌家数。</p>
+      <p>红绿条分别展示涨跌家数和涨跌停家数的比例，红色为涨，绿色为跌。今日全市场成交 1.36 万亿元，较上个交易日缩量 9.22%。</p>
+      <h3>如何判断情绪</h3>
+      <p>在有涨跌的股票中，上涨占比为 <b>39.69%</b>，计算时不含平盘。本站将占比不超过 40% 标为偏弱，达到 60% 标为偏强，其余标为中性。</p>
+      <p>情绪反映当天个股涨跌分布，指数趋势看 20 日均线。两者可以不同。成交额和涨跌停家数供参考，不参与分档。情绪不改变两套策略的名单和排序。</p>
+      <h3>数据范围</h3>
+      <p>家数按可交易 A 股统计，含 ST，剔除当日上市新股。成交额覆盖沪深京。下方选股名单仍按各自的沪深股票池筛选。</p>
+      <p><a href="https://finance.eastmoney.com/a/202612153955760649.html" target="_blank" rel="noopener noreferrer">证券时报·数据宝 · 涨跌家数</a> · <a href="https://yuanchuang.10jqka.com.cn/20261215/c682893085.shtml" target="_blank" rel="noopener noreferrer">同花顺 · 成交额</a></p></div>
+</dialog>
 <dialog id="marketInfo" class="popup" aria-labelledby="marketTitle">
  <div class="popHead"><h2 id="marketTitle">指数趋势 · 2026.12.15 收盘</h2><button class="icon" aria-label="关闭说明" data-dismiss><svg><use href="#x"/></svg></button></div>
  <div class="copy">
@@ -1566,6 +1645,10 @@ $('about').onclick=$('guide').onclick=$('explain').onclick=()=>{
 };
 for(const btn of document.querySelectorAll('[data-market]'))btn.onclick=()=>{
   $('marketInfo').showModal();$('marketInfo').scrollTop=0;
+};
+$('sentiment').onclick=()=>{
+  $('sentimentInfo').showModal();
+  $('sentimentInfo').scrollTop=0;
 };
 for(const dlg of document.querySelectorAll('dialog'))dlg.addEventListener('click',e=>{
   if(e.target.closest('[data-dismiss]'))dlg.close();
