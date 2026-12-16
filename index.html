@@ -568,6 +568,18 @@ main:has([data-view="yby"][aria-pressed=true]) #ytable tr.selected td:first-chil
  #searchScopes button{padding-inline:5px}
  .hitTags .gg,.hitTags .hitY{padding-inline:4px}
 }
+#closeReview{grid-column:1/-1;display:flex;gap:14px;align-items:center;padding:7px clamp(13px,1.6vw,30px);text-decoration:none;border-top:1px solid var(--line);background:linear-gradient(95deg,#13232d,#121b29);font-size:13px;min-height:43px;color:#deebf4;white-space:nowrap}
+#closeReview:hover{background:#1b2c39}
+#closeReview:focus-visible{outline:2px solid #86caf9;outline-offset:-3px}
+#closeReview strong{font-size:14px;color:#77dbc6}
+#closeReview time{font-size:12px;color:#adbfd3}
+#closeReview .rRates{padding-left:14px;border-left:1px solid #344356;color:#adbfd3}
+#closeReview em{font-style:normal;color:#5fe0c1;font-weight:620}
+#closeReview em+em{color:#86caf9}
+#closeReview .rGo{display:inline-flex;gap:8px;align-items:center;margin-left:auto;color:#9ad5fc}
+#closeReview .rGo i{font:21px/1 system-ui}
+@media(max-width:715px){#closeReview{gap:9px;padding:7px 11px;font-size:12px}#closeReview strong{font-size:13px}#closeReview .rRates{display:none}#closeReview .rGraph{width:52px;height:25px}}
+@media(max-width:365px){#closeReview{padding-inline:9px;gap:7px}#closeReview .rGraph{display:none}}
 </style>
 </head>
 <body>
@@ -610,7 +622,9 @@ main:has([data-view="yby"][aria-pressed=true]) #ytable tr.selected td:first-chil
       </span>
       <span class="moodLimits"><span>涨停 <b class="pos">42</b></span><span class="moodBar" aria-hidden="true" style="--up-share:50.00%"></span><span>跌停 <b class="neg">42</b></span></span>
       <span class="moodTurn"><span>成交<span class="turnSuffix">额</span> <b>1.36 万亿</b></span><span>缩量 9.22%</span><svg aria-hidden="true"><use href="#info"/></svg></span>
-    </button><div id="liveWarning" hidden role="status"></div></section>
+    </button><div id="liveWarning" hidden role="status"></div>
+    <a id="closeReview" href="./review.html?v=06ecee6c68" aria-label="2026-12-16 收盘解读，短线回落，查看近 20 日图和 G 点复盘"><strong>收盘解读</strong><time datetime="2026-12-16">12/16</time><svg class="rGraph" width="76" height="26" viewBox="0 0 76 26" aria-hidden="true"><polyline points="0,21.3 4,22.7 8,5.8 12,16.3 16,21.6 20,16.9 24,2.8 28,4.6 32,17.7 36,9.2 40,9.8 44,22.1 48,17.5 52,3.4 56,19.8 60,5.6 64,12.0 68,9.5 72,15.4 76,18.0" fill="none" stroke="#86caf9" stroke-width="1.6" stroke-linejoin="round"/><polyline points="0,21.4 4,22.2 8,21.9 12,21.8 16,22.5 20,22.4 24,19.9 28,15.9 32,17.1 36,15.3 40,12.8 44,18.3 48,19.3 52,13.9 56,15.3 60,10.6 64,8.9 68,6.9 72,7.2 76,8.4" fill="none" stroke="#5fe0c1" stroke-width="1.6" stroke-linejoin="round"/></svg><b>短线回落</b><span class="rRates">站上 20 日线 <em>70.9%</em>　当日收涨 <em>27.1%</em></span><span class="rGo">看图与 G 点 <i>›</i></span></a>
+    </section>
 <div id="board" class="board">
  <section class="sheet panel" aria-label="股票名单">
   <div class="tools" id="tools">
@@ -2722,7 +2736,7 @@ const LiveMarket=(()=>{
       '<span class="moodTurn"><span>成交<span class="turnSuffix">额</span> <b>'+volume+'</b></span>'+
       '<span>'+(intraday?'盘中累计':'沪深收盘')+'</span><svg aria-hidden="true"><use href="#info"/></svg></span>';
     document.getElementById('sentimentTitle').textContent='市场情绪 · '+stamp;
-    const ratio=share===null?'暂无有效的涨跌比例。':'上涨占比为 <b>'+share.toFixed(2)+'%</b>，计算时排除平盘。';
+    const ratio=share===null?'暂无有效的涨跌比例。':'上涨占比为 <b>'+share.toFixed(2)+'%</b>，这里排除平盘股。「收盘解读」的蓝线统计时包含平盘股，按标注的收盘日期查看。';
     const total=complete?'合计成交 '+(amount/1e8).toFixed(2)+' 亿元。':'成交额待核。';
     document.querySelector('#sentimentInfo .copy').innerHTML=
       '<h3>市场情绪'+state+' · '+hint+'</h3><p>'+
