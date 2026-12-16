@@ -1,0 +1,66 @@
+name: 沪深收盘归档
+on:
+  schedule:
+    - cron: '23 7,9,12 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      backfill:
+        description: 缺少交易日时按日线补档
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: market-close
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: 读取数据分支并核验当日行情
+        env:
+          BACKFILL: ${{ inputs.backfill }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$RUNNER_TEMP/market"
+          mkdir -p "$target"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            node - <<'NODE'
+          const {LiveFeed}=require('./live/roll.cjs').logic();
+          Promise.all([LiveFeed.quotes(['sh000001','sz300274']),LiveFeed.days('sh000001',false)])
+            .then(([q,h])=>{
+              if(!q.sh000001||!q.sz300274||h.bars.length<25)throw Error('行情预检未通过');
+              console.log('行情时间',q.sh000001.d,q.sh000001.t,'指数日线',h.bars.length);
+            }).catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
+          fi
+          remote=$(git ls-remote --heads origin refs/heads/market-data)
+          if [[ -n "$remote" ]]; then
+            git fetch --no-tags --depth=1 origin refs/heads/market-data
+            git archive FETCH_HEAD | tar -xf - -C "$target"
+          fi
+          args=()
+          if [[ "$BACKFILL" == true ]]; then args+=(--backfill); fi
+          node live/roll.cjs "$target" "${args[@]}"
+      - name: 仅发布已校验的收盘数据
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="$RUNNER_TEMP/market"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/market-index"
+          git --work-tree="$target" add --all -- .
+          tree=$(git write-tree)
+          prev=()
+          if git rev-parse --verify --quiet FETCH_HEAD >/dev/null && git cat-file -e FETCH_HEAD:2026-12-15.json 2>/dev/null; then
+            if [[ "$(git rev-parse FETCH_HEAD^{tree})" == "$tree" ]]; then echo '数据无变化'; exit 0; fi
+            prev=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit=$(git commit-tree "$tree" "${prev[@]}" -m "收盘日线 $(date -u +%F)")
+          git push origin "$commit:refs/heads/market-data"
