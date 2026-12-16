@@ -578,8 +578,45 @@ main:has([data-view="yby"][aria-pressed=true]) #ytable tr.selected td:first-chil
 #closeReview em+em{color:#86caf9}
 #closeReview .rGo{display:inline-flex;gap:8px;align-items:center;margin-left:auto;color:#9ad5fc}
 #closeReview .rGo i{font:21px/1 system-ui}
-@media(max-width:715px){#closeReview{gap:9px;padding:7px 11px;font-size:12px}#closeReview strong{font-size:13px}#closeReview .rRates{display:none}#closeReview .rGraph{width:52px;height:25px}}
-@media(max-width:365px){#closeReview{padding-inline:9px;gap:7px}#closeReview .rGraph{display:none}}
+#closeBlock{grid-column:1/-1;min-width:0}
+#closeChartMobile,#closeReview .rSmall{display:none}
+@media screen and (max-width:935px){
+ #closeBlock{order:-1;--ma:#5fe0c1;--rise:#8ccafa;padding:0 15px 9px;border-bottom:1px solid #2b394a;background:linear-gradient(115deg,#152639,#101c2a 82%)}
+ #closeReview,#closeReview:hover{border:0;background:none;padding:0;min-height:44px;gap:10px}
+ #closeReview b{order:-1;font-size:18px;line-height:1.3;color:#f2f6fc;letter-spacing:.02em}
+ #closeReview time{font-size:11px;color:#adbed2}
+ #closeReview time:after{content:" 收盘"}
+ #closeReview strong,#closeReview .rGraph,#closeReview .rRates,#closeReview .rWide{display:none}
+ #closeReview .rSmall{display:inline}
+ #closeReview .rGo{font-size:12px;gap:5px}
+ #closeChartMobile{display:block}
+ .closeLegend,.closeScale{display:flex;align-items:center;justify-content:space-between;gap:5px}
+ .closeLegend span{display:inline-flex;align-items:center;gap:6px;color:var(--ma);font-size:12px}
+ .closeLegend span+span{color:var(--rise)}
+ .closeLegend span:before{content:"";display:block;border-radius:2px;background:currentColor;width:12px;height:3px}
+ .closeLegend b{font-size:17px;line-height:1.35;letter-spacing:-.02em}
+ .closeScale{font-size:11px;color:#9eafc4;line-height:1.4}
+ #closePlot{position:relative;cursor:crosshair;touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;height:clamp(64px,18vw,90px);margin:3px 3px 2px;outline-offset:2px}
+ #closePlot svg{display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
+ #closePlot .tracks{stroke:#2b4256;stroke-width:1;vector-effect:non-scaling-stroke}
+ #closePlot polyline{fill:none;stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+ #closePlot i{position:absolute;pointer-events:none;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:9px;height:9px;border:1.5px solid #121e2d;border-radius:50%}
+ #closePlot:before{content:"";position:absolute;left:var(--x);top:5%;bottom:5%;border-left:1px dashed #6987a5}
+ #closePlot:focus-visible{outline:1px solid var(--rise)}
+ #closePlot.inspecting+.closeScale span{color:#f2f6fc}
+}
+@media screen and (max-width:360px){
+ #closeBlock{padding:0 11px 7px}
+ #closeReview{gap:7px}
+ #closeReview b{font-size:16px}
+ .closeLegend span{font-size:11px;gap:4px}
+ .closeLegend b{font-size:15px}
+ .closeLegend span:before{width:9px}
+}
+@media screen and (max-height:500px) and (max-width:935px){
+ #closePlot{height:49px}
+ #closeReview{min-height:34px}
+}
 </style>
 </head>
 <body>
@@ -623,7 +660,22 @@ main:has([data-view="yby"][aria-pressed=true]) #ytable tr.selected td:first-chil
       <span class="moodLimits"><span>涨停 <b class="pos">42</b></span><span class="moodBar" aria-hidden="true" style="--up-share:50.00%"></span><span>跌停 <b class="neg">42</b></span></span>
       <span class="moodTurn"><span>成交<span class="turnSuffix">额</span> <b>1.36 万亿</b></span><span>缩量 9.22%</span><svg aria-hidden="true"><use href="#info"/></svg></span>
     </button><div id="liveWarning" hidden role="status"></div>
-    <a id="closeReview" href="./review.html?v=06ecee6c68" aria-label="2026-12-16 收盘解读，短线回落，查看近 20 日图和 G 点复盘"><strong>收盘解读</strong><time datetime="2026-12-16">12/16</time><svg class="rGraph" width="76" height="26" viewBox="0 0 76 26" aria-hidden="true"><polyline points="0,21.3 4,22.7 8,5.8 12,16.3 16,21.6 20,16.9 24,2.8 28,4.6 32,17.7 36,9.2 40,9.8 44,22.1 48,17.5 52,3.4 56,19.8 60,5.6 64,12.0 68,9.5 72,15.4 76,18.0" fill="none" stroke="#86caf9" stroke-width="1.6" stroke-linejoin="round"/><polyline points="0,21.4 4,22.2 8,21.9 12,21.8 16,22.5 20,22.4 24,19.9 28,15.9 32,17.1 36,15.3 40,12.8 44,18.3 48,19.3 52,13.9 56,15.3 60,10.6 64,8.9 68,6.9 72,7.2 76,8.4" fill="none" stroke="#5fe0c1" stroke-width="1.6" stroke-linejoin="round"/></svg><b>短线回落</b><span class="rRates">站上 20 日线 <em>70.9%</em>　当日收涨 <em>27.1%</em></span><span class="rGo">看图与 G 点 <i>›</i></span></a>
+    <div id="closeBlock">
+    <a id="closeReview" href="./review.html?v=06ecee6c68" aria-label="2026-12-16 收盘解读，短线回落，查看近 20 日图和 G 点复盘"><strong>收盘解读</strong><time datetime="2026-12-16">12/16</time><svg class="rGraph" width="76" height="26" viewBox="0 0 76 26" aria-hidden="true"><polyline points="0,21.3 4,22.7 8,5.8 12,16.3 16,21.6 20,16.9 24,2.8 28,4.6 32,17.7 36,9.2 40,9.8 44,22.1 48,17.5 52,3.4 56,19.8 60,5.6 64,12.0 68,9.5 72,15.4 76,18.0" fill="none" stroke="#86caf9" stroke-width="1.6" stroke-linejoin="round"/><polyline points="0,21.4 4,22.2 8,21.9 12,21.8 16,22.5 20,22.4 24,19.9 28,15.9 32,17.1 36,15.3 40,12.8 44,18.3 48,19.3 52,13.9 56,15.3 60,10.6 64,8.9 68,6.9 72,7.2 76,8.4" fill="none" stroke="#5fe0c1" stroke-width="1.6" stroke-linejoin="round"/></svg><b>短线回落</b><span class="rRates">站上 20 日线 <em>70.9%</em>　当日收涨 <em>27.1%</em></span><span class="rGo"><span class="rWide">看图与 G 点</span><span class="rSmall">收盘解读</span><i>›</i></span></a>
+      <div id="closeChartMobile" hidden>
+        <div class="closeLegend"><span>站上 20 日线 <b id="closeMA"></b></span><span>当日收涨 <b id="closeUp"></b></span></div>
+        <div id="closePlot" role="slider" tabindex="0" aria-label="近 20 个交易日，左右滑动查看每日收盘比例" aria-valuemin="1" aria-valuemax="20">
+          <svg aria-hidden="true" viewBox="0 0 380 100" preserveAspectRatio="none">
+            <path class="tracks" d="M0 5H380 M0 95H380"/>
+            <path d="M0 50H380" stroke="#5f748a" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>
+            <polyline stroke="var(--rise)"/><polyline stroke="var(--ma)"/>
+          </svg>
+          <i style="background:var(--rise)"></i><i style="background:var(--ma)"></i>
+        </div>
+        <div class="closeScale"><time></time><span>近 20 日 · 虚线 50%</span><time></time></div>
+      </div>
+      <script id="closeTrend" type="application/json">{"dates":["2026-11-19","2026-11-20","2026-11-23","2026-11-24","2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16"],"above":[0.1165161,0.0815228,0.0956321,0.1017699,0.0681424,0.073903,0.187067,0.3673273,0.3120909,0.3972655,0.5089544,0.2571263,0.2146708,0.4601463,0.3933385,0.609357,0.6881017,0.7756163,0.7647852,0.7094412],"breadth":[0.1221477,0.0569511,0.826137,0.3520721,0.1087248,0.3223394,0.962821,0.8819471,0.2872483,0.6724204,0.6455138,0.0858896,0.293926,0.9352366,0.1902299,0.8352806,0.5433991,0.6611079,0.389954,0.2714724]}</script>
+    </div>
     </section>
 <div id="board" class="board">
  <section class="sheet panel" aria-label="股票名单">
@@ -3288,5 +3340,60 @@ if(activePage){
   reloadButton.title='离线收盘快照';
 }
 
+</script>
+<script>
+// 收盘广度与复盘页共用数据，避免把指数刷新时间当成收盘图的日期。
+(()=>{
+ const {dates,above,breadth}=JSON.parse(document.getElementById('closeTrend').textContent);
+ const plot=document.getElementById('closePlot'), chart=document.getElementById('closeChartMobile');
+ const last=dates.length-1, label=i=>dates[i].slice(5).replace('-','/');
+ const scale=chart.querySelector('.closeScale span'), ticks=chart.querySelectorAll('time');
+ const series=[breadth,above], readouts=[document.getElementById('closeUp'),document.getElementById('closeMA')];
+ const dots=plot.querySelectorAll('i'),y=v=>95-90*v, pct=v=>(v*100).toFixed(1)+'%';
+ [0,last].forEach((i,k)=>{ticks[k].dateTime=dates[i];ticks[k].textContent=label(i)});
+ plot.querySelectorAll('polyline').forEach((line,k)=>{
+   line.setAttribute('points',series[k].map((v,i)=>380*i/last+','+y(v).toFixed(3)).join(' '));
+ });
+ let pos=-1,active=null;
+ function show(i){
+   i=Math.min(last,Math.max(0,i));
+   if(i===pos)return;
+   pos=i;
+   series.forEach((values,k)=>{
+     dots[k].style.setProperty('--y',y(values[i])+'%');
+     readouts[k].textContent=pct(values[i]);
+   });
+   plot.style.setProperty('--x',100*i/last+'%');
+   plot.setAttribute('aria-valuenow',String(i+1));
+   plot.setAttribute('aria-valuetext',dates[i]+'，站上20日线 '+pct(above[i])+'，当日收涨 '+pct(breadth[i]));
+   scale.textContent=i===last?'近 20 日 · 虚线 50%':label(i)+' 读数 · 虚线 50%';
+   plot.classList.toggle('inspecting',i!==last);
+ }
+ function move(e){
+   const rect=plot.getBoundingClientRect();
+   if(rect.width)show(Math.round((e.clientX-rect.left)/rect.width*last));
+ }
+ function reset(){active=null;show(last)}
+ plot.addEventListener('pointerdown',e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   active=e.pointerId;
+   plot.setPointerCapture(e.pointerId);
+   move(e);
+ });
+ plot.addEventListener('pointermove',e=>{
+   if(active===e.pointerId||(active===null&&e.pointerType==='mouse'))move(e);
+ });
+ for(const type of ['pointerup','pointercancel','lostpointercapture']){
+   plot.addEventListener(type,e=>{if(e.pointerId===active)reset()});
+ }
+ plot.addEventListener('pointerleave',()=>{if(active===null)reset()});
+ plot.addEventListener('blur',reset);
+ plot.addEventListener('keydown',e=>{
+   const keys={ArrowLeft:pos-1,ArrowDown:pos-1,ArrowRight:pos+1,ArrowUp:pos+1,Home:0,End:last,Escape:last};
+   if(Object.hasOwn(keys,e.key)){e.preventDefault();show(keys[e.key])}
+ });
+ show(last);
+ chart.hidden=false;
+})();
 </script>
 </body></html>
