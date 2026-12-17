@@ -1,7 +1,8 @@
 name: 沪深收盘归档
 on:
   schedule:
-    - cron: '23 7,9,12 * * 1-5'
+    # 北京时间 15:23、17:23、20:23 及次日 05:23 补漏。
+    - cron: '23 7,9,12,21 * * 1-5'
   workflow_dispatch:
     inputs:
       backfill:
@@ -45,7 +46,7 @@ jobs:
             git archive FETCH_HEAD | tar -xf - -C "$target"
           fi
           args=()
-          if [[ "$BACKFILL" == true ]]; then args+=(--backfill); fi
+          if [[ "$GITHUB_EVENT_NAME" == schedule || "$BACKFILL" == true ]]; then args+=(--backfill); fi
           node live/roll.cjs "$target" "${args[@]}"
       - name: 仅发布已校验的收盘数据
         shell: bash

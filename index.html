@@ -6,7 +6,62 @@
 <meta name="description" content="沪深 A 股 GG 与阳包阴行情筛选。盘中定时刷新，查看个股信号与日线。盘中信号可能变化。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23251f38%22/%3E%3Cpath d=%22M8 11v14M16 6v16M24 10v11%22 stroke=%22%23cbadff%22 stroke-width=%224%22/%3E%3Cpath d=%22M16 6v16%22 stroke=%22%23ffca67%22 stroke-width=%224%22/%3E%3C/svg%3E">
 <title>沪深选股 · GG 与阳包阴</title>
-<meta name="site-version" content="20261216.2">
+<meta name="site-version" content="20261217.2">
+<script>
+if(/^https?:$/.test(location.protocol)&&!new URLSearchParams(location.search).has('snapshot')){
+  document.documentElement.classList.add('waitingQuotes');
+}
+</script>
+<script id="auto-version">
+(()=>{
+  const current=document.querySelector('meta[name="site-version"]').content;
+  if(!/^https?:$/.test(location.protocol))return;
+  let pending=false, navigating=false;
+  async function check(){
+    if(document.hidden||pending||navigating)return;
+    pending=true;
+    const abort=new AbortController(), timer=setTimeout(()=>abort.abort(),8000);
+    try{
+      const r=await fetch('./version.json?check='+Date.now(),{cache:'no-store',signal:abort.signal,credentials:'omit'});
+      if(!r.ok)return;
+      const {version}=await r.json();
+      if(document.hidden||typeof version!=='string'||!/^\d{8}\.\d+$/.test(version))return;
+      const [day,n]=version.split('.').map(Number), [oldDay,oldN]=current.split('.').map(Number);
+      if(day<oldDay||day===oldDay&&n<=oldN)return;
+      const url=new URL(location.href), now=Date.now();
+      // 分发节点有时先返回新版本号、后返回新页面。每次自动跳转最多尝试一次。
+      const lastTry=Number(url.searchParams.get('_updated'));
+      const repeated=url.searchParams.get('v')===version&&Math.abs(now-lastTry)<60000;
+      url.searchParams.set('v',version);
+      url.searchParams.set('_updated',String(now));
+      if(repeated){
+        const show=()=>{
+          let link=document.getElementById('versionNotice');
+          if(!link){link=document.createElement('a');document.querySelector('main').prepend(link)}
+          link.textContent='新版正在同步，点此重试';
+          link.href=url.href;
+          link.hidden=false;
+        };
+        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show,{once:true});
+        else show();
+        return;
+      }
+      navigating=true;
+      location.replace(url.href);
+    }catch{ /* 网络不可用时继续展示最近可用内容 */ }
+    finally{clearTimeout(timer);pending=false}
+  }
+  const url=new URL(location.href);
+  if(url.searchParams.get('v')===current&&url.searchParams.has('_updated')){
+    url.searchParams.delete('_updated');
+    try{history.replaceState(history.state,'',url.href)}catch{}
+  }
+  window.addEventListener('pageshow',e=>{if(e.persisted){navigating=false;check()}});
+  document.addEventListener('visibilitychange',check);
+  window.addEventListener('online',check);
+  check();
+})();
+</script>
 <style>:root{color-scheme:dark;--bg:#0b0e14;--panel:#121720;--line:#272e3b;--dim:#99a7bd;--text:#e9edf6;--accent:#be9cff;--hot:#ff717d;--cool:#3bd3a2;--hover:#1b2231;--control:#191f2b;--lav:#2e2546;--v:100vh}
 @supports(height:100dvh){:root{--v:100dvh}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -539,6 +594,9 @@ main:has([data-view="yby"][aria-pressed=true]) #ytable tr.selected td:first-chil
 @keyframes turn{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.stamp[aria-busy=true] svg{animation:none}}
 #liveWarning{grid-column:1/-1;font-size:12px;text-align:center;color:#ffd390;background:#342a1c;padding:5px 10px}
+.waitingQuotes :is(#board,#strategy button span,#download,#about,#findStock,.quoteCard,#sentiment,footer){visibility:hidden}
+.waitingQuotes #liveWarning{background:var(--control);color:#b9c8db}
+.waitingQuotes #strategy{pointer-events:none}
 .copy .feedNote{color:#e4ceff}
 .retryChart{margin:auto;color:var(--accent);padding:14px}
 @media(max-width:670px){.brand .stamp{gap:4px;font-size:11px;height:17px}}
@@ -990,7 +1048,7 @@ main:has([data-view="yby"][aria-pressed=true]) #ytable tr.selected td:first-chil
       <span class="moodTurn"><span>成交<span class="turnSuffix">额</span> <b>1.36 万亿</b></span><span>缩量 9.22%</span><svg aria-hidden="true"><use href="#info"/></svg></span>
     </button><div id="liveWarning" hidden role="status"></div>
     <div id="closeBlock">
-    <a id="closeReview" href="./review.html?v=58dbb4389a" aria-label="2026-12-16 收盘解读，短线回落，查看近 20 日图和 G 点复盘"><strong>收盘解读</strong><time datetime="2026-12-16">12/16</time><svg class="rGraph" width="76" height="26" viewBox="0 0 76 26" aria-hidden="true"><polyline points="0,21.3 4,22.7 8,5.8 12,16.3 16,21.6 20,16.9 24,2.8 28,4.6 32,17.7 36,9.2 40,9.8 44,22.1 48,17.5 52,3.4 56,19.8 60,5.6 64,12.0 68,9.5 72,15.4 76,18.0" fill="none" stroke="#86caf9" stroke-width="1.6" stroke-linejoin="round"/><polyline points="0,21.4 4,22.2 8,21.9 12,21.8 16,22.5 20,22.4 24,19.9 28,15.9 32,17.1 36,15.3 40,12.8 44,18.3 48,19.3 52,13.9 56,15.3 60,10.6 64,8.9 68,6.9 72,7.2 76,8.4" fill="none" stroke="#5fe0c1" stroke-width="1.6" stroke-linejoin="round"/></svg><b>短线回落</b><span class="rRates">站上 20 日线 <em>70.9%</em>　当日收涨 <em>27.1%</em></span><span class="rGo"><span class="rWide">看图与 G 点</span><span class="rSmall">收盘解读</span><i>›</i></span></a>
+    <a id="closeReview" href="./review.html?v=d174bc6e49" aria-label="2026-12-17 收盘解读，短线回落，查看近 20 日图和 G 点复盘"><strong>收盘解读</strong><time datetime="2026-12-17">12/17</time><svg class="rGraph" width="76" height="26" viewBox="0 0 76 26" aria-hidden="true"><polyline points="0,22.7 4,5.8 8,16.3 12,21.6 16,16.9 20,2.8 24,4.6 28,17.7 32,9.2 36,9.8 40,22.1 44,17.5 48,3.4 52,19.8 56,5.6 60,12.0 64,9.5 68,15.4 72,18.0 76,13.2" fill="none" stroke="#86caf9" stroke-width="1.6" stroke-linejoin="round"/><polyline points="0,22.2 4,21.9 8,21.8 12,22.5 16,22.4 20,19.9 24,15.9 28,17.1 32,15.3 36,12.8 40,18.3 44,19.3 48,13.9 52,15.3 56,10.6 60,8.9 64,6.9 68,7.2 72,8.4 76,8.3" fill="none" stroke="#5fe0c1" stroke-width="1.6" stroke-linejoin="round"/></svg><b>短线回落</b><span class="rRates">站上 20 日线 <em>71.4%</em>　当日收涨 <em>48.9%</em></span><span class="rGo"><span class="rWide">看图与 G 点</span><span class="rSmall">收盘解读</span><i>›</i></span></a>
       <div id="closeChartMobile" hidden>
         <div class="closeLegend"><span>站上 20 日线 <b id="closeMA"></b></span><span>当日收涨 <b id="closeUp"></b></span></div>
         <div id="closePlot" role="slider" tabindex="0" aria-label="近 20 个交易日，左右滑动查看每日收盘比例" aria-valuemin="1" aria-valuemax="20">
@@ -1003,12 +1061,12 @@ main:has([data-view="yby"][aria-pressed=true]) #ytable tr.selected td:first-chil
         </div>
         <div class="closeScale"><time></time><span>近 20 日 · 虚线 50%</span><time></time></div>
       </div>
-      <script id="closeTrend" type="application/json">{"dates":["2026-11-19","2026-11-20","2026-11-23","2026-11-24","2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16"],"above":[0.1165161,0.0815228,0.0956321,0.1017699,0.0681424,0.073903,0.187067,0.3673273,0.3120909,0.3972655,0.5089544,0.2571263,0.2146708,0.4601463,0.3933385,0.609357,0.6881017,0.7756163,0.7647852,0.7094412],"breadth":[0.1221477,0.0569511,0.826137,0.3520721,0.1087248,0.3223394,0.962821,0.8819471,0.2872483,0.6724204,0.6455138,0.0858896,0.293926,0.9352366,0.1902299,0.8352806,0.5433991,0.6611079,0.389954,0.2714724]}</script>
+      <script id="closeTrend" type="application/json">{"dates":["2026-11-20","2026-11-23","2026-11-24","2026-11-25","2026-11-26","2026-11-27","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16","2026-12-17"],"above":[0.0815228,0.0956321,0.1017699,0.0681424,0.073903,0.187067,0.3673273,0.3120909,0.3972655,0.5089544,0.2571263,0.2146708,0.4601463,0.3933385,0.609357,0.6881017,0.7756163,0.7647852,0.7094412,0.7142582],"breadth":[0.0569511,0.826137,0.3520721,0.1087248,0.3223394,0.962821,0.8819471,0.2872483,0.6724204,0.6455138,0.0858896,0.293926,0.9352366,0.1902299,0.8352806,0.5433991,0.6611079,0.389954,0.2714724,0.4888804]}</script>
 <script>
 if(/^https?:$/.test(location.protocol)&&!new URLSearchParams(location.search).has('snapshot')){
  document.getElementById('marketClock').textContent='加载名单…';
  const note=document.getElementById('liveWarning');
- note.textContent='正在加载，名单和指数暂为 12.15 快照';
+ note.textContent='正在更新指数和选股名单…';
  note.hidden=false;
 }
 // 收盘广度与复盘页共用数据，避免把指数刷新时间当成收盘图的日期。
@@ -3459,22 +3517,31 @@ async function displayLiveChart(sym){
     $('noStock').replaceChildren(retry);
   }
 }
+const includedCloses=['2026-12-16','2026-12-17'];
+function marketFiles(file){
+  const repo='zemingcx/gs-daily-review';
+  return [
+    'https://raw.githubusercontent.com/'+repo+'/market-data/'+file,
+    'https://cdn.jsdelivr.net/gh/'+repo+'@market-data/'+file
+  ];
+}
+async function marketFile(path){
+  const ac=new AbortController(),timeout=setTimeout(()=>ac.abort(),9000);
+  try{
+    const url=new URL(path,location.href);
+    if(url.origin!==location.origin||path.endsWith('/close.json'))url.searchParams.set('check',String(Date.now()));
+    const resp=await fetch(url,{cache:'no-store',signal:ac.signal,credentials:'omit'});
+    if(!resp.ok)throw Error('归档暂不可用');
+    return await resp.json();
+  }finally{clearTimeout(timeout)}
+}
 async function getSeed(previous){
   if(seed?.date===previous)return seed;
-  const repo='zemingcx/gs-daily-review';
-  const paths=previous===stockDirectory.date?['live/'+previous+'.json']:[
-    'https://raw.githubusercontent.com/'+repo+'/market-data/'+previous+'.json',
-    'https://cdn.jsdelivr.net/gh/'+repo+'@market-data/'+previous+'.json'
-  ];
+  const paths=marketFiles(previous+'.json');
+  if(previous===stockDirectory.date||includedCloses.includes(previous))paths.unshift('live/'+previous+'.json');
   for(const path of paths){
     try{
-      const ac=new AbortController(),timeout=setTimeout(()=>ac.abort(),13000);
-      let base;
-      try{
-        const resp=await fetch(path,{signal:ac.signal,credentials:'omit'});
-        if(!resp.ok)continue;
-        base=await resp.json();
-      }finally{clearTimeout(timeout)}
+      const base=await marketFile(path);
       if(base.date!==previous||!base.indices?.sh000001||!base.y||Object.keys(base.g||{}).length<5000)continue;
       seed=base;priceHistory.clear();
       for(const k of Object.keys(intradayBars))delete intradayBars[k];
@@ -3485,7 +3552,8 @@ async function getSeed(previous){
 }
 async function baseFor(date){
   if(liveFrame?.date===date&&seed?.date===liveFrame.base)return seed;
-  if(date==='2026-12-16')return getSeed(stockDirectory.date);
+  const index=includedCloses.indexOf(date);
+  if(index>=0)return getSeed(includedCloses[index-1]||stockDirectory.date);
   let previous;
   try{
     const {bars}=await LiveFeed.days('sh000001',false);
@@ -3500,7 +3568,7 @@ async function parallel(items,work,n=4){
     while(next<items.length)await work(items[next++]);
   }));
 }
-async function alignAdjusted(base,quotes,date){
+async function alignAdjusted(base,quotes,date,adjusted={}){
   const refresh=universe.filter(sym=>{
     const q=quotes[sym],s=base.g[sym];
     return q?.v&&s&&Math.abs(q.pre-s.prev[1])>.0051;
@@ -3508,7 +3576,7 @@ async function alignAdjusted(base,quotes,date){
   const missing=new Set();
   await parallel(refresh,async sym=>{
     try{
-      const series=await LiveFeed.days(sym,true);
+      const series=adjusted[sym]?{kind:'前复权',bars:adjusted[sym]}:await LiveFeed.days(sym,true);
       const bars=series.bars.filter(r=>r[0]<date);
       if(!eligibleHistory(bars,quotes[sym],base.date))throw Error();
       const state=LiveGG.prepare(bars,date);
@@ -3545,6 +3613,7 @@ function updateMetadata(frame){
   const badge=compactDate(date)+' '+(open?(frame.paused?'午休 ':frame.late?'延迟 ':'盘中 ')+time:'收盘');
   markClock(badge,frame.late?'late':open?'live':'closed');
   const warning=[];
+  if(frame.archived)warning.push('实时行情未连通，显示 '+compactDate(date)+' 收盘归档');
   if(frame.late)warning.push('报价有延迟，留意行情时间');
   if(frame.received<universe.length)warning.push('已获取 '+counts+' 只报价');
   if(frame.missing)warning.push(frame.missing+' 只复权待核，暂不计入 GG');
@@ -3702,6 +3771,38 @@ function planNext(retry=false){
     else planNext();
   },ms);
 }
+// 手机网络无法取齐实时行情时，回退到经过整池核对的收盘数据。
+async function archivedClose(token){
+  const today=dayInChina().slice(0,10);
+  const choices=['live/close.json'];
+  if(today>includedCloses.at(-1))choices.unshift(...marketFiles('close.json'));
+  for(const path of choices){
+    try{
+      const {date,previous,quotes,adjusted}=await marketFile(path);
+      if(!/^20\d\d-\d\d-\d\d$/.test(date)||!/^20\d\d-\d\d-\d\d$/.test(previous)||
+         date>today||date<=previous||liveFrame&&date<=liveFrame.date)continue;
+      const keys=[...indexSyms,...universe];
+      if(Object.keys(quotes).length!==keys.length||!keys.every(sym=>{
+        const q=quotes[sym];
+        return q?.sym===sym&&q.d===date&&q.t>='15:00:00'&&q.pre>0&&q.c>0&&q.v>=0&&
+          typeof q.name==='string'&&/^[\u3400-\u9fffA-Za-z0-9*()+.-]{1,32}$/.test(q.name);
+      }))continue;
+      const base=await getSeed(previous);
+      if(!indexSyms.every(sym=>base.indices[sym]?.at(-1)?.[0]===previous&&
+         Math.abs(base.indices[sym].at(-1)[1]-quotes[sym].pre)<.015))continue;
+      const missing=await alignAdjusted(base,quotes,date,adjusted);
+      if(token!==cycle||document.hidden)return false;
+      const frame={date,time:'15:00:00',intraday:false,archived:true,base:previous,
+        indices:base.indices,received:universe.length,quotes,missing:missing.size,
+        gg:scanGG(base,quotes,date,missing),y:LiveY.scan(base.y,quotes,intradayBars)};
+      refreshTables(frame);
+      void fillMinutes(frame,token);
+      return true;
+    }catch{}
+  }
+  return false;
+}
+let syncOnReturn=false;
 async function syncFeed(){
   if(checking||!activePage||document.hidden)return;
   checking=true;
@@ -3709,14 +3810,14 @@ async function syncFeed(){
   reloadButton.setAttribute('aria-busy','true');
   let retry=false;
   try{
-    if(!liveFrame){markClock('连接行情…','load');notifyLive('正在更新名单和指数，暂显示 12.15 快照')}
+    if(!liveFrame){markClock('连接行情…','load');notifyLive('正在更新指数和选股名单…')}
     const batch=await LiveFeed.quotes([...indexSyms,...universe],n=>{
       if(!liveFrame)markClock('同步 '+Math.min(99,Math.floor(n*100/(universe.length+3)))+'%','load');
     });
     const index=batch.sh000001;
     if(!index?.v)throw Error('未取得指数行情');
     const date=index.d,clock=dayInChina(),mode=sessionMode(clock);
-    if(date<=stockDirectory.date||date>clock.slice(0,10))throw Error('暂无新交易日数据');
+    if(date<=stockDirectory.date||date>clock.slice(0,10)||date<includedCloses.at(-1))throw Error('暂无新交易日数据');
     const quotes={},times=[];
     for(const [s,q] of Object.entries(batch)){
       if(q.d!==date)continue;
@@ -3739,24 +3840,30 @@ async function syncFeed(){
     refreshTables(frame);
     void fillMinutes(frame,token);
   }catch(error){
+    retry=sessionMode(dayInChina())==='trading';
+    if(!liveFrame){markClock('核对归档…','load');notifyLive('行情暂未同步，正在核对最近收盘…')}
+    if(!document.hidden&&await archivedClose(token))return;
     const when=liveFrame?compactDate(liveFrame.date)+' '+liveFrame.time:'12.15 收盘快照';
     markClock(when,'late');
     notifyLive((error.message||'行情连接失败')+'，名单和指数为 '+when+'。点左上角刷新');
-    retry=sessionMode(dayInChina())==='trading';
   }finally{
     checking=false;
+    document.documentElement.classList.remove('waitingQuotes');
     reloadButton.removeAttribute('aria-busy');
-    planNext(retry);
+    if(syncOnReturn&&!document.hidden){syncOnReturn=false;void syncFeed()}
+    else planNext(retry);
   }
 }
 if(activePage){
   reloadButton.onclick=()=>syncFeed();
-  document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden)syncFeed();
-    else clearTimeout(timer);
-  });
-  window.addEventListener('online',syncFeed);
-  window.addEventListener('pageshow',e=>{if(e.persisted)syncFeed()});
+  function resumeFeed(){
+    if(document.hidden){clearTimeout(timer);return}
+    if(checking)syncOnReturn=true;
+    else {syncOnReturn=false;void syncFeed()}
+  }
+  document.addEventListener('visibilitychange',resumeFeed);
+  window.addEventListener('online',resumeFeed);
+  window.addEventListener('pageshow',e=>{if(e.persisted)resumeFeed()});
   syncFeed();
 }else{
   reloadButton.disabled=true;
@@ -3771,27 +3878,6 @@ if(activePage){
  const build=document.createElement('p');
  build.textContent='页面版本 '+current+' · 行情时间见首页左上角';
  document.querySelector('#help .copy').append(build);
- if(!/^https?:$/.test(location.protocol))return;
- const notice=document.getElementById('versionNotice');
- let checked=0;
- async function checkVersion(force=false){
-   const now=Date.now();
-   if(document.hidden||(!force&&now-checked<90000))return;
-   checked=now;
-   try{
-     const r=await fetch('./version.json?check='+Math.floor(now/60000),{cache:'no-store'});
-     if(!r.ok)return;
-     const {version}=await r.json();
-     if(!/^[0-9]{8}[.][0-9]+$/.test(version)||version.localeCompare(current,'en',{numeric:true})<=0)return;
-     const url=new URL(location.href);
-     url.searchParams.set('v',version);
-     notice.href=url.href;
-     notice.hidden=false;
-   }catch{}
- }
- checkVersion();
- window.addEventListener('pageshow',e=>{if(e.persisted)checkVersion(true)});
- document.addEventListener('visibilitychange',()=>checkVersion());
 })();
 </script>
 </body></html>

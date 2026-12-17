@@ -215,7 +215,8 @@ async function roll(dir,data,api,now=clock(),allowBackfill=false){
     apply(data,delta);
   }
   const feed=api.LiveFeed;
-  if(data.date===now.day||now.time<'15:00:00'){
+  // 排队延迟的任务可能在次日凌晨才运行。盘前只接受已结束的交易日。
+  if(data.date===now.day||(now.time>='08:30:00'&&now.time<'15:00:00')){
     console.log('已有当日归档或尚未收盘，保留',data.date);
     return;
   }
@@ -230,6 +231,7 @@ async function roll(dir,data,api,now=clock(),allowBackfill=false){
   assert.deepEqual(active,history.filter(d=>d>=calendar[0]),'已有归档与上证交易日有缺口');
   assert(indices.sh000001.has(data.date),'上证日线无法追溯到上一份归档');
   const dates=calendar.filter(d=>d>data.date);
+  assert(now.time>='15:00:00'||!dates.includes(now.day),'未收盘，不能将盘中数据写入归档');
   for(const sym of instruments){
     assert.deepEqual([...indices[sym].keys()].filter(d=>d>data.date),dates,sym+' 最新交易日不同步');
   }
@@ -253,6 +255,11 @@ async function roll(dir,data,api,now=clock(),allowBackfill=false){
     const seed=makeSeed(data,api);
     saveJSON(deltaPath(dir,delta.date),delta);
     saveJSON(seedPath(dir,delta.date),seed);
+    if(delta.date===target){
+      saveJSON(path.join(dir,'close.json'),{
+        date:target,previous:delta.previous,quotes,adjusted:delta.adjusted
+      });
+    }
     console.log(delta.date,'已核对收盘',count(delta.prices),'复权替换',count(delta.adjusted),
       '无成交',Object.values(delta.prices).filter(row=>row===null).length);
   }
