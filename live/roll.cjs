@@ -15,7 +15,7 @@ function logic(){
   return new Function(read('live/logic.js')+'\nreturn {LiveGG,LiveY,LiveFeed,decodeStockBars}')();
 }
 function baseData({decodeStockBars}){
-  const html=read('index.html');
+  const html=read('plaza.html');
   function jsonScript(id){
     const tag='<script id="'+id+'" type="application/json">';
     const begin=html.indexOf(tag),end=html.indexOf('</script>',begin);
