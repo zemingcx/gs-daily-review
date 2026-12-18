@@ -123,8 +123,8 @@
   document.addEventListener('keydown',e=>{
     if(composing||e.isComposing||e.keyCode===229||e.altKey||e.ctrlKey||e.metaKey||$('history').open)return;
     if(viewer.open){
-      if(e.target!==$('day')&&data.length&&['ArrowLeft','ArrowRight'].includes(e.key)){
-        e.preventDefault();pos(idx+(e.key==='ArrowLeft'?-1:1));
+      if(data.length&&['ArrowLeft','ArrowRight'].includes(e.key)){
+        e.preventDefault();panChart(e.key==='ArrowLeft'?-1:1);
       }
       return;
     }
@@ -168,18 +168,13 @@
       else if(q.t<'15:00:00')note='盘中日线 · 信号以收盘为准';
     }else if(q?.v===0)note='暂无当日成交 · 日线截至 '+last[0];
     else if(!q||tradingHours())note='仅显示日线 · 截至 '+last[0];
-    const previous=current===sym&&idx!==data.length-1?data[idx]?.d:null;
     daily[sym]={name:q?.name||item.name,code:item.code,kind:series.kind,bars,shapeOnly:true};
     liveFrame=intraday?{intraday,date:q.d,quotes:{[sym]:q}}:null;
     $('freshness').hidden=!note;
     $('freshness').textContent=note;
     $('detail').hidden=false;
     $('noStock').hidden=true;
-    loadStock(sym);
-    if(previous){
-      const i=data.findIndex(p=>p.d===previous);
-      if(i>=minDay)pos(i,true);
-    }
+    loadStock(sym,true);
   }
   async function load(item){
     const ticket=++request;
@@ -246,6 +241,7 @@
     load(item);
   }
   function close(){
+    cancelChartInput();
     ++request;clearTimeout(refresh);
     if(active)delete daily[active.sym];
     active=null;current='';data=[];liveFrame=null;

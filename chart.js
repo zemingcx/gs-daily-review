@@ -7,7 +7,7 @@ const mark = r => r.gg ? 'GG' : r.signal;
 const markColor = r => r.gg ? 'gg' : sign(r.side);
 let minDay = 27;
 let data = [], current = '', idx, size = 30, start, stop, events = [];
-let pointer = null, geometry = null;
+let geometry = null;
 let showYby=true;
 $('yCandles').onclick=()=>{
   showYby=!showYby;
@@ -25,7 +25,11 @@ function candleMatch(prices,i,item,sym){
     Math.round(t.c*1000)*1000 < Math.round(y.c*1000)*limit;
 }
 
-function loadStock(sym) {
+function loadStock(sym,refresh=false) {
+  // 盘中自动刷新时锚定原选中日与相对位置，避免回看历史时跳回最新一天。
+  const keep=refresh&&current===sym&&data[idx]&&idx!==data.length-1
+    ?{date:data[idx].d,offset:idx-start}:null;
+  if(current!==sym)cancelChartInput();
   const item = daily[sym];
   const field = item.kind === '前复权' ? 'qfqday' : 'day';
   const rawOnly=item.bars.length<28;
@@ -47,8 +51,6 @@ function loadStock(sym) {
   $('name').textContent=item.name;
   $('code').textContent=item.code;
   $('kind').textContent=item.kind;
-  $('day').min=minDay;
-  $('day').max=data.length-1;
   events=[];
   for(let i=data.length-1;i>=minDay;i--) if(mark(data[i])) events.push(i);
   $('histTitle').textContent=item.name+' · 历史信号';
@@ -62,6 +64,14 @@ function loadStock(sym) {
   $('hist').innerHTML=events.slice(0,4).map(i=>eventBtn(i,false)).join('');
   if(!events.length)$('hist').innerHTML='<small style="grid-column:1/-1">'+(rawOnly?'日线不足 28 根，暂不判断 GS 信号':'当前没有已确认的 GS 信号')+'</small>';
   $('histRows').innerHTML=events.map(i=>eventBtn(i,true)).join('');
+  if(keep){
+    const day=data.findIndex(v=>v.d===keep.date);
+    if(day>=minDay){
+      start=Math.max(minDay,Math.min(day-keep.offset,data.length-size));
+      stop=Math.min(data.length,start+size);
+      pos(day);return;
+    }
+  }
   pos(data.length-1,true);
 }
 
@@ -73,11 +83,10 @@ function pos(i,reset=false) {
     stop=Math.min(data.length,start+size);
   }
   const r=data[idx];
-  $('day').value=idx;
-  $('day').setAttribute('aria-valuetext',r.d);
-  $('back').disabled=idx===minDay;
-  $('next').disabled=idx===data.length-1;
-  $('now').disabled=$('next').disabled;
+  $('back').disabled=start===minDay;
+  $('next').disabled=stop===data.length;
+  $('now').disabled=idx===data.length-1;
+  updatePanHint();
   document.querySelectorAll('[data-count]').forEach(b=>{
     const n=+b.dataset.count, available=Math.min(n,data.length-minDay);
     b.hidden=n>30 && data.length-minDay<=(n===60?30:60);
@@ -114,14 +123,14 @@ function pos(i,reset=false) {
 function plot() {
   const box=$('plot'), W=box.clientWidth, H=box.clientHeight;
   if(!W||!H||!data.length||!current) return;
-  const seg=data.slice(start,stop), r=data[idx], tiny=W<430;
+  const seg=data.slice(start,stop), r=data[idx];
   const lo=Math.min(...seg.map(v=>Math.min(v.l,v.fast,v.slow)));
   const hi=Math.max(...seg.map(v=>Math.max(v.h,v.fast,v.slow)));
   const maxVol=Math.max(...seg.map(v=>v.shares));
   const maxAct=Math.max(8,...seg.map(v=>v.active));
   const left=hi>=100?49:42, right=W-3, step=(right-left)/seg.length;
   geometry={left,step};
-  const pEnd=Math.round(H*.54), volEnd=Math.round(H*.755), aEnd=H-23;
+  const pEnd=Math.round(H*.54), volEnd=Math.round(H*.755), aEnd=H-1;
   const X=i=>left+(i+.5)*step;
   const Y=v=>pEnd-23-(v-lo)*(pEnd-47)/(hi-lo||1);
   const V=v=>volEnd-5-v*(volEnd-pEnd-29)/maxVol;
@@ -237,35 +246,176 @@ function plot() {
     rect(x-width/2,y-7.5,width,15,color,4,'data-mark="'+mark(v)+'" data-date="'+v.d+'"');
     label(x,y+3.5,mark(v),'#110e1d','middle',dense?9:10,760);
   }
-  const labels=tiny?3:5;
-  for(let i=0;i<labels;i++){
-    const j=Math.round(i*(seg.length-1)/(labels-1));
-    const x=i===0?left:i===labels-1?right:X(j);
-    label(x,H-6,seg[j].d.slice(5),muted,i===0?'start':i===labels-1?'end':'middle',10);
-  }
+  drawRuler(seg,W,X);
   box.setAttribute('aria-label',daily[current].name+' '+r.d+' 收盘 '+fmt(r.c)+' '+mark(r)+(gold?' 阳包阴':'')+'，显示 '+seg.length+' 根日 K 线');
   box.innerHTML=p+'</svg>';
 }
 
-function cursor(e){
+function cursor(e,ruler=false){
   if(!geometry||!current)return;
   const box=$('plot').getBoundingClientRect();
   const x=e.clientX-box.left,y=e.clientY-box.top;
+  // 靠边的日期文字会内移防裁切，点文字时使用它绑定的交易日。
+  if(ruler&&e.clientY-$('dateRuler').getBoundingClientRect().top>=14){
+    const date=geometry.dates.find(v=>Math.abs(v.cx-x)<=24);
+    if(date){pos(start+date.i);return}
+  }
   const label=geometry.labels.find(m=>Math.abs(m.x-x)<=m.width/2&&Math.abs(m.y-y)<=7.5);
-  if(label){pos(start+label.i);return}
+  if(!ruler&&label){pos(start+label.i);return}
   const delta=x-geometry.left;
   const next=start+Math.min(stop-start-1,Math.max(0,Math.floor(delta/geometry.step)));
   if(next!==idx)pos(next);
 }
-$('plot').onpointerdown=e=>{
-  if(!e.isPrimary||e.button!==0)return;
-  pointer=e.pointerId;$('plot').setPointerCapture(pointer);cursor(e);
-};
-$('plot').onpointermove=e=>{if(pointer===e.pointerId)cursor(e)};
-$('plot').onlostpointercapture=()=>{pointer=null};
-$('day').oninput=e=>pos(+e.target.value);
-$('back').onclick=()=>pos(idx-1);
-$('next').onclick=()=>pos(idx+1);
+// 刻度与每根 K 线中心对齐。先标选中日、两端和月初，再用整周补齐空位。
+function drawRuler(seg,width,x){
+  const ruler=$('dateRuler'),selected=idx-start;
+  const months=[],weeks=[],labels=[];
+  const weekIndex=d=>Math.floor((Date.parse(d)/86400000+3)/7);
+  let ticks='',highlight='';
+  for(let i=0;i<seg.length;i++){
+    const prev=data[start+i-1]?.d,date=seg[i].d;
+    const month=!prev||prev.slice(0,7)!==date.slice(0,7);
+    const week=month||weekIndex(date)!==weekIndex(prev);
+    if(month)months.push(i);
+    else if(week)weeks.push(i);
+    const cx=x(i).toFixed(2);
+    ticks+='<path d="M'+cx+' 0v'+(month?14:week?10:5)+'" stroke="'+(month?'#a3b6ce':week?'#71839c':'#47556b')+'"/>';
+    if(i===selected)highlight='<path d="M'+cx+' 0v14" stroke="#70ead8" stroke-width="2"/>';
+  }
+  const add=i=>{
+    const cx=Math.min(width-24,Math.max(24,x(i)));
+    if(labels.some(l=>Math.abs(l.cx-cx)<56))return;
+    labels.push({cx,i});
+  };
+  [selected,0,seg.length-1,...months,...weeks].forEach(add);
+  geometry.dates=labels;
+  const text=labels.map(({cx,i})=>{
+    const active=i===selected;
+    return '<text x="'+cx.toFixed(2)+'" y="30" fill="'+(active?'#80eedb':'#aab9ce')+'" font-size="12" font-weight="'+(active?650:450)+'" text-anchor="middle">'+seg[i].d.slice(5)+'</text>';
+  }).join('');
+  ruler.setAttribute('aria-label','日期尺，'+seg[0].d+' 至 '+seg.at(-1).d+'，按住左右滑动平移日线');
+  ruler.innerHTML='<svg aria-hidden="true" viewBox="0 0 '+width+' 40" preserveAspectRatio="none">'+ticks+highlight+text+'</svg>';
+}
+
+// 保持选中位置及窗口宽度不变。只移动整根日 K，成交量、活跃度、信号和日期同步刷新。
+function panChart(delta){
+  if(!current||!data.length||!delta)return false;
+  const move=Math.max(minDay-start,Math.min(data.length-stop,delta));
+  if(!move)return false;
+  start+=move;stop+=move;
+  pos(idx+move);
+  return true;
+}
+
+let gesture=null,hold=null;
+function updatePanHint(){
+  if(!data[idx])return;
+  const moving=gesture?.action==='pan'||hold;
+  $('panHint').textContent=start===minDay&&stop===data.length?'已显示全部日线':
+    moving?data[idx].d:'长按连移 · 横滑日期尺';
+}
+function stopHold(){
+  if(!hold)return;
+  clearTimeout(hold.timer);
+  hold.el.classList.remove('holding');
+  hold=null;
+  updatePanHint();
+}
+function stopGesture(){
+  if(!gesture)return;
+  clearTimeout(gesture.timer);
+  cancelAnimationFrame(gesture.frame);
+  gesture=null;
+  $('chart').classList.remove('panning');
+  updatePanHint();
+}
+function cancelChartInput(){
+  stopHold();stopGesture();
+}
+function bindStep(el,direction){
+  // 鼠标和触摸按下立即移动一次，避免松手生成的 click 再走一根。
+  el.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0||el.disabled)return;
+    cancelChartInput();
+    el.setPointerCapture(e.pointerId);
+    const state=hold={id:e.pointerId,el,count:0};
+    el.classList.add('holding');
+    function step(){
+      if(hold!==state)return;
+      if(el.disabled||!el.getClientRects().length||!panChart(direction)||el.disabled){
+        stopHold();return;
+      }
+      ++state.count;
+      state.timer=setTimeout(step,state.count===1?360:state.count<9?115:70);
+    }
+    step();
+  });
+  for(const event of ['pointerup','pointercancel','lostpointercapture']){
+    el.addEventListener(event,e=>{if(hold?.el===el&&hold.id===e.pointerId)stopHold()});
+  }
+  el.addEventListener('click',e=>{if(e.detail===0&&!el.disabled)panChart(direction)});
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+
+function bindDrag(el,ruler){
+  function activate(state){
+    if(gesture!==state)return;
+    state.action='pan';
+    $('chart').classList.add('panning');
+    updatePanHint();
+  }
+  function slide(state){
+    state.frame=0;
+    // 手指向右，图随手指向右，左边露出更早的交易日。
+    const target=state.first+Math.round((state.x-state.last)/state.step);
+    panChart(target-start);
+  }
+  el.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0||!current||!geometry)return;
+    cancelChartInput();
+    el.setPointerCapture(e.pointerId);
+    const state=gesture={id:e.pointerId,el,x:e.clientX,y:e.clientY,last:e.clientX,
+      step:geometry.step,first:start,action:'pending',frame:0};
+    state.timer=setTimeout(()=>activate(state),300);
+  });
+  el.addEventListener('pointermove',e=>{
+    const s=gesture;
+    if(s?.el!==el||s.id!==e.pointerId)return;
+    const dx=e.clientX-s.x,dy=e.clientY-s.y;
+    if(s.action==='pending'){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<6)return;
+      clearTimeout(s.timer);
+      if(Math.abs(dy)>Math.abs(dx)&&e.pointerType==='touch'){stopGesture();return}
+      if(ruler)activate(s);
+      else s.action='inspect';
+    }
+    if(s.action==='inspect'){cursor(e);return}
+    s.last=e.clientX;
+    if(!s.frame)s.frame=requestAnimationFrame(()=>slide(s));
+  });
+  el.addEventListener('pointerup',e=>{
+    const s=gesture;
+    if(s?.el!==el||s.id!==e.pointerId)return;
+    if(s.action==='pan'){
+      cancelAnimationFrame(s.frame);
+      s.last=e.clientX;
+      slide(s);
+    }else cursor(e,ruler);
+    stopGesture();
+  });
+  for(const event of ['pointercancel','lostpointercapture']){
+    el.addEventListener(event,e=>{if(gesture?.el===el&&gesture.id===e.pointerId)stopGesture()});
+  }
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+bindStep($('back'),-1);
+bindStep($('next'),1);
+bindDrag($('dateRuler'),true);
+bindDrag($('plot'),false);
+$('viewer').addEventListener('close',cancelChartInput);
+window.addEventListener('blur',cancelChartInput);
+window.addEventListener('pagehide',cancelChartInput);
+document.addEventListener('visibilitychange',cancelChartInput);
 $('now').onclick=()=>pos(data.length-1,true);
 $('tabs').onclick=e=>{
   const b=e.target.closest('[data-count]');
