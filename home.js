@@ -142,24 +142,8 @@
 
   // 每次只请求当前个股。网络不可用时按需打开带日期的站内快照。
   const snapshot=new URLSearchParams(location.search).has('snapshot')||location.protocol==='file:';
-  let embedded;
-  async function embeddedBars(){
-    const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),10000);
-    try{
-      const r=await fetch('./plaza.html',{signal:ac.signal});
-      if(!r.ok)throw Error('广场快照未同步');
-      const text=await r.text(), tag='<script id="daily" type="application/json">';
-      const a=text.indexOf(tag),b=text.indexOf('</script>',a);
-      if(a<0||b<a)throw Error('快照缺失');
-      return JSON.parse(text.slice(a+tag.length,b));
-    }finally{clearTimeout(timer)}
-  }
-  async function localSeries(item){
-    if(item.pack>=0)return fetchStockBars(item.sym,directory.packs[item.pack]);
-    embedded??=embeddedBars().catch(error=>{embedded=null;throw error});
-    const row=(await embedded)[item.sym];
-    if(!row?.bars?.length||row.code!==item.code)throw Error('缺少日线');
-    return {kind:row.kind,bars:row.bars};
+  function localSeries(item){
+    return fetchStockBars(item.sym,directory.packs[item.pack]);
   }
   // 关闭图表或切换股票时使上一个请求失效，迟到的报价不能覆盖当前图表。
   let active=null,request=0,refresh=0;
