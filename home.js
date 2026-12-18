@@ -1,22 +1,12 @@
 'use strict';
 
 (()=>{
-  // 静态装饰，和行情曲线分开。
-  const waves=$('currents');
-  for(let i=0;i<36;i++){
-    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
-    path.setAttribute('d','M-10 '+(88+4*i)+' C260 '+(-68+11*i)+' 430 '+(340-4*i)+
-      ' 735 '+(215+1.7*i)+' S1140 '+(47+7*i)+' 1450 '+(138-1.7*i));
-    path.setAttribute('stroke-opacity',String(.43-i*.008));
-    path.setAttribute('vector-effect','non-scaling-stroke');
-    waves.append(path);
-  }
-
   const directory=JSON.parse($('stocks').textContent);
   const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/[\s·_-]/g,'');
   const stocks=directory.rows.map(([sym,name,aliases,,,pack])=>({
     sym,name,pack,code:sym.slice(2),keys:[name,...aliases.split(' ')].filter(Boolean).map(normalize)
   }));
+  $('universe').textContent='沪深 A 股 · '+stocks.length.toLocaleString('zh-CN')+' 只';
   const stockMap=new Map(stocks.map(item=>[item.sym,item]));
   const query=$('stockQuery'), results=$('matches'), hint=$('searchHint'), viewer=$('viewer');
   const historyKey='guanchao.recent.v1';
@@ -28,8 +18,11 @@
   function showRecent(){
     $('recentList').replaceChildren(...recents.map(sym=>{
       const item=stockMap.get(sym),button=document.createElement('button');
-      button.textContent=item.name;
-      button.title=item.code;
+      const name=document.createElement('b'),code=document.createElement('span');
+      name.textContent=item.name;
+      code.textContent=item.code;
+      button.append(name,code);
+      button.setAttribute('aria-label',item.name+' '+item.code);
       button.onclick=()=>visit(item);
       return button;
     }));
@@ -42,18 +35,26 @@
   }
   $('forget').onclick=()=>saveRecent([]);
   showRecent();
+  // 有多条最近记录时优先展示股票列表。手动开合的选择保留在本机。
+  try{
+    const open=localStorage.getItem('guanchao.guide.open');
+    $('guideGS').open=open===null?recents.length<3:open==='1';
+    $('guideGS').addEventListener('toggle',()=>{
+      try{localStorage.setItem('guanchao.guide.open',$('guideGS').open?'1':'0')}catch{}
+    });
+  }catch{}
 
-  // 手机搜索时给软键盘和候选列表留出空间，点击结果前不因失焦改变列表位置。
-  function editing(enabled){
-    $('searchHome').classList.toggle('editing',enabled);
-    if(enabled&&window.matchMedia('(max-width:670px)').matches)window.scrollTo(0,0);
-  }
-  function setHeight(){
+  // 软键盘只改变候选列表的可见高度。焦点变化时不隐藏标题，也不移动页面。
+  function fitResults(){
+    if(results.hidden)return;
     const vp=window.visualViewport;
-    $('searchHome').style.setProperty('--available',(vp?vp.height:innerHeight)+'px');
+    const bottom=vp?vp.offsetTop+vp.height:innerHeight;
+    const available=Math.floor(bottom-results.getBoundingClientRect().top-14);
+    results.style.maxHeight=Math.max(88,Math.min(420,available))+'px';
   }
-  window.visualViewport?.addEventListener('resize',setHeight);
-  setHeight();
+  window.visualViewport?.addEventListener('resize',fitResults);
+  window.visualViewport?.addEventListener('scroll',fitResults);
+  window.addEventListener('resize',fitResults);
   function select(index,scroll){
     if(!choices.length)return;
     results.children[selected]?.setAttribute('aria-selected','false');
@@ -61,7 +62,11 @@
     const row=results.children[selected];
     row.setAttribute('aria-selected','true');
     query.setAttribute('aria-activedescendant',row.id);
-    if(scroll)row.scrollIntoView({block:'nearest'});
+    if(scroll){
+      const top=row.offsetTop, bottom=top+row.offsetHeight;
+      if(top<results.scrollTop)results.scrollTop=top;
+      if(bottom>results.scrollTop+results.clientHeight)results.scrollTop=bottom-results.clientHeight;
+    }
   }
   function update(allowAuto=false){
     const key=normalize(query.value).replace(/^(\d{6})[.。]?(sh|sz)$/,'$2$1')
@@ -98,6 +103,7 @@
       return row;
     }));
     results.scrollTop=0;
+    fitResults();
     select(0,false);
     const item=exact[0];
     if(allowAuto&&exact.length===1&&(key===item.code||key===item.sym||
@@ -107,8 +113,7 @@
     query.value='';
     update();
   }
-  $('clearQuery').onclick=()=>{clearInput();query.focus()};
-  query.addEventListener('focus',()=>editing(true));
+  $('clearQuery').onclick=()=>{clearInput();query.focus({preventScroll:true})};
   query.addEventListener('compositionstart',()=>{composing=true});
   query.addEventListener('compositionend',()=>{composing=false;update(true)});
   query.addEventListener('input',e=>{
@@ -118,7 +123,7 @@
     e.preventDefault();
     if(composing||viewer.open)return;
     if(choices.length)visit(choices[selected]);
-    else query.focus();
+    else query.focus({preventScroll:true});
   };
   document.addEventListener('keydown',e=>{
     if(composing||e.isComposing||e.keyCode===229||e.altKey||e.ctrlKey||e.metaKey||$('history').open)return;
@@ -128,15 +133,15 @@
       }
       return;
     }
-    if(e.key==='/'&&e.target!==query){e.preventDefault();query.focus();return}
-    if(e.key==='Escape'){e.preventDefault();clearInput();query.blur();editing(false)}
+    if(e.key==='/'&&e.target!==query){e.preventDefault();query.focus({preventScroll:true});return}
+    if(e.key==='Escape'){e.preventDefault();clearInput();query.blur();}
     if(e.target===query&&choices.length&&['ArrowDown','ArrowUp'].includes(e.key)){
       e.preventDefault();select(selected+(e.key==='ArrowDown'?1:-1),true);
     }
   });
   document.addEventListener('pointerdown',e=>{
     if(!viewer.open&&!$('stockFinder').contains(e.target)){
-      clearInput();query.blur();editing(false);
+      clearInput();query.blur();
     }
   });
 
@@ -227,7 +232,7 @@
     if($('history').open)$('history').close();
     if(active&&active!==item)delete daily[active.sym];
     active=item;
-    query.blur();clearInput();editing(false);
+    query.blur();clearInput();
     saveRecent([item.sym,...recents.filter(sym=>sym!==item.sym)].slice(0,6));
     current='';data=[];liveFrame=null;
     $('kind').textContent='';

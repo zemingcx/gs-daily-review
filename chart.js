@@ -311,8 +311,12 @@ let gesture=null,hold=null;
 function updatePanHint(){
   if(!data[idx])return;
   const moving=gesture?.action==='pan'||hold;
-  $('panHint').textContent=start===minDay&&stop===data.length?'已显示全部日线':
-    moving?data[idx].d:'长按连移 · 横滑日期尺';
+  const n=stop-start;
+  const custom=![30,60,100].includes(size);
+  $('plot').dataset.range=n+' 日';
+  $('panHint').textContent=pinch?n+' 根日 K':moving?data[idx].d:
+    start===minDay&&stop===data.length?'已显示全部日线':
+    custom?n+' 日 · 双指缩放':'长按连移 · 双指缩放';
 }
 function stopHold(){
   if(!hold)return;
@@ -330,8 +334,76 @@ function stopGesture(){
   updatePanHint();
 }
 function cancelChartInput(){
-  stopHold();stopGesture();
+  stopHold();stopGesture();stopPinch();
 }
+// 捏合只改变可见窗口。两指中点下的交易日随手势保持在原来的相对位置。
+let pinch=null;
+function stopPinch(){
+  if(!pinch)return;
+  cancelAnimationFrame(pinch.frame);
+  pinch=null;
+  $('chart').classList.remove('pinching');
+  updatePanHint();
+}
+function fingers(touches){
+  const a=touches[0],b=touches[1];
+  const box=$('plot').getBoundingClientRect();
+  const center=(a.clientX+b.clientX)/2-box.left;
+  return {
+    span:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),
+    fraction:Math.max(0,Math.min(1,(center-geometry.left)/(box.width-geometry.left-3)))
+  };
+}
+function paintPinch(s){
+  if(pinch!==s||s.sym!==current||!data.length)return;
+  s.frame=0;
+  const total=data.length-minDay;
+  const count=Math.min(total,Math.max(10,Math.min(s.limit,Math.round(s.count*s.span/Math.max(1,s.last.span)))));
+  const first=Math.max(minDay,Math.min(data.length-count,Math.round(s.anchor-s.last.fraction*count)));
+  if(first===start&&count===stop-start)return;
+  size=count;
+  start=first;stop=first+count;
+  pos(Math.min(stop-1,Math.max(start,s.selected)));
+}
+function startPinch(e){
+  if(e.touches.length!==2||!current||!data.length||!geometry||pinch)return;
+  if(!Array.from(e.touches).every(t=>t.target.closest?.('#plot,#dateRuler')))return;
+  if(e.cancelable)e.preventDefault();
+  cancelChartInput();
+  const {span,fraction}=fingers(e.touches),count=stop-start;
+  if(span<8)return;
+  // 小屏保证柱间有间距，放大后仍可切回 30、60、100 日。
+  const limit=Math.max(count,100,Math.min(250,Math.floor(geometry.step*count/2)));
+  pinch={sym:current,count,limit,selected:idx,anchor:start+fraction*count,span,frame:0};
+  $('chart').classList.add('pinching');
+  updatePanHint();
+}
+function movePinch(e){
+  const s=pinch;
+  if(!s)return;
+  if(e.cancelable)e.preventDefault();
+  if(e.touches.length!==2){stopPinch();return}
+  const coords=fingers(e.touches);
+  if(!s.last&&Math.abs(coords.span-s.span)<3)return;
+  s.last=coords;
+  if(!s.frame)s.frame=requestAnimationFrame(()=>paintPinch(s));
+}
+function endPinch(e){
+  if(!pinch)return;
+  if(e.cancelable)e.preventDefault();
+  if(pinch.frame&&e.type!=='touchcancel')paintPinch(pinch);
+  stopPinch();
+}
+// 仅在图中接管两指手势，保留单指上下滚动及页面其他区域的原生缩放。
+for(const area of [$('plot'),$('dateRuler')]){
+  for(const [event,fn] of Object.entries({touchstart:startPinch,touchmove:movePinch,touchend:endPinch,touchcancel:endPinch})){
+    area.addEventListener(event,fn,{passive:false});
+  }
+  for(const event of ['gesturestart','gesturechange']){
+    area.addEventListener(event,e=>e.preventDefault(),{passive:false});
+  }
+}
+
 function bindStep(el,direction){
   // 鼠标和触摸按下立即移动一次，避免松手生成的 click 再走一根。
   el.addEventListener('pointerdown',e=>{
@@ -371,7 +443,7 @@ function bindDrag(el,ruler){
     panChart(target-start);
   }
   el.addEventListener('pointerdown',e=>{
-    if(!e.isPrimary||e.button!==0||!current||!geometry)return;
+    if(pinch||!e.isPrimary||e.button!==0||!current||!geometry)return;
     cancelChartInput();
     el.setPointerCapture(e.pointerId);
     const state=gesture={id:e.pointerId,el,x:e.clientX,y:e.clientY,last:e.clientX,
