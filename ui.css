@@ -528,7 +528,6 @@ main:has([data-view="yby"][aria-pressed=true]) #ytable tr.selected td:first-chil
 #liveWarning{grid-column:1/-1;font-size:12px;text-align:center;color:#ffd390;background:#342a1c;padding:5px 10px}
 .waitingQuotes :is(#board,#strategy button span,#download,#about,.quoteCard,#sentiment,footer){visibility:hidden}
 .waitingQuotes #liveWarning{background:var(--control);color:#b9c8db}
-.waitingQuotes #strategy{pointer-events:none}
 .copy .feedNote{color:#e4ceff}
 .retryChart{margin:auto;color:var(--accent);padding:14px}
 @media(max-width:670px){.brand .stamp{gap:4px;font-size:11px;height:17px}}

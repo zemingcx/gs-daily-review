@@ -281,6 +281,11 @@
   });
   window.addEventListener('online',()=>{if(active&&!snapshot)load(active)});
   sync();
+  if(!active&&query.value){
+    update(true);
+    if(!active&&$('lookup').dataset.pending&&choices.length)visit(choices[0]);
+  }
+  delete $('lookup').dataset.pending;
   if(!active&&matchMedia('(pointer:fine) and (min-width:936px) and (min-height:641px)').matches){
     query.focus({preventScroll:true});
   }

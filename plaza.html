@@ -6,7 +6,7 @@
 <meta name="description" content="沪深 A 股 GG 与阳包阴行情筛选。盘中定时刷新，查看个股信号与日线。盘中信号可能变化。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-8%20-11%2080%2080%22%20aria-hidden%3D%22true%22%3E%20%3Crect%20x%3D%22-8%22%20y%3D%22-11%22%20width%3D%2280%22%20height%3D%2280%22%20rx%3D%2220%22%20fill%3D%22%230c1421%22/%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22tide%22%20x1%3D%220%22%20y1%3D%221%22%20x2%3D%22.9%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%237996ff%22/%3E%3Cstop%20offset%3D%22.54%22%20stop-color%3D%22%2353dded%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2399ffdf%22/%3E%3C/linearGradient%3E%3C/defs%3E%20%3Cg%20fill%3D%22none%22%20stroke%3D%22url%28%23tide%29%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%226.2%22%3E%20%3Cpath%20d%3D%22M5%2033C15%2032%2017%2017%2027%2019S41%2034%2056%208%22/%3E%20%3Cpath%20d%3D%22M5%2044C15%2043%2017%2028%2027%2030S41%2045%2056%2019%22/%3E%20%3Cpath%20d%3D%22M11%2053C17%2049%2020%2039%2028%2041S41%2056%2056%2030%22/%3E%20%3C/g%3E%20%3C/svg%3E">
 <title>观潮 · 选股广场</title>
-<meta name="site-version" content="20261218.6">
+<meta name="site-version" content="20261218.7">
 <script>
 if(/^https?:$/.test(location.protocol)&&!new URLSearchParams(location.search).has('snapshot')){
   document.documentElement.classList.add('waitingQuotes');
@@ -62,7 +62,7 @@ if(/^https?:$/.test(location.protocol)&&!new URLSearchParams(location.search).ha
   check();
 })();
 </script>
-<link rel="stylesheet" href="./ui.css?v=d0983e2377f1">
+<link rel="stylesheet" href="./ui.css?v=a4955cc118c2">
 </head>
 <body class="plaza">
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -101,6 +101,19 @@ if(new URLSearchParams(location.search).has('snapshot')){
   <button data-view="gg" aria-pressed="true">GG <span>198</span></button>
   <button data-view="yby" aria-pressed="false">阳包阴 <span>308</span></button>
  </nav>
+ <script>
+ // 名单在标签下方分段加载，先记住用户的选择，完整事件在初始化时接管。
+ (()=>{
+   const nav=document.getElementById('strategy');
+   const buttons=nav.querySelectorAll('[data-view]');
+   function select(v){
+     nav.dataset.initial=v;
+     for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.view===v));
+   }
+   for(const b of buttons)b.onclick=()=>select(b.dataset.view);
+   if(new URLSearchParams(location.search).get('view')==='yby')select('yby');
+ })();
+ </script>
  <div class="toplinks">
   <button id="about" class="textBtn"><svg><use href="#info"/></svg><span id="aboutTitle">GG 说明</span></button>
   <a id="download" class="btn" download href="#" aria-label="导出 CSV"><svg><use href="#downloadIcon"/></svg><span>导出 CSV</span></a>
@@ -1393,10 +1406,11 @@ $('proof').onclick=()=>{
  $('why').showModal();$('why').scrollTop=0;
 };
 const entry=new URLSearchParams(location.search);
-if(entry.get('view')==='yby'){
+if(strategy.dataset.initial==='yby'){
   chooseView('yby');
   if(yTabs.some(b=>b.dataset.group===entry.get('group')))setGroup(entry.get('group'));
 }else show();
+delete strategy.dataset.initial;
 
 // 与复盘摘要.py 保持同一套 20 日线趋势和 40% / 60% 情绪规则。
 // 盘中用本轮指数点位暂代收盘。市场统计只覆盖收到有效报价且有交易的沪深 A 股。
